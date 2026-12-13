@@ -58,8 +58,13 @@ EOF
 }
 
 check_preamble bip-9001.mediawiki '<pre>' '</pre>'
-rm bip-9001.mediawiki
+mv bip-9001.mediawiki saved.mediawiki
 check_preamble bip-9001.md '```' '```'
+
+# Neither format should silently hide the other during a conversion.
+mv saved.mediawiki bip-9001.mediawiki
+expect_failure 'Found both bip-9001.md and bip-9001.mediawiki' scripts/buildtable.pl
+rm bip-9001.mediawiki
 
 cp table.mediawiki README.mediawiki
 : >scripts/diffcheck.expected

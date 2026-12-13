@@ -120,14 +120,13 @@ my %emails;
 
 my $bipnum = 0;
 while (++$bipnum <= $topbip) {
-	my $fn = sprintf "bip-%04d.mediawiki", $bipnum;
-	my $is_markdown = 0;
-	if (!-e $fn) {
-		$fn = sprintf "bip-%04d.md", $bipnum;
-		$is_markdown = 1;
-	}
-	-e $fn || next;
-	open my $F, "<$fn";
+	my $stem = sprintf "bip-%04d", $bipnum;
+	my $is_markdown = -e "$stem.md";
+	my $is_mediawiki = -e "$stem.mediawiki";
+	next unless $is_markdown or $is_mediawiki;
+	die "Found both $stem.md and $stem.mediawiki" if $is_markdown and $is_mediawiki;
+	my $fn = $is_markdown ? "$stem.md" : "$stem.mediawiki";
+	open my $F, '<', $fn or die "Cannot read $fn: $!";
 	if ($is_markdown) {
 		while (<$F> !~ m[^(?:\xef\xbb\xbf)?```$]) {
 			die "No ``` in $fn" if eof $F;
