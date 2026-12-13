@@ -39,6 +39,7 @@ check_preamble() {
 EOF
     } >"$filename"
     expect_failure "No closing $closing in $filename" scripts/buildtable.pl
+    expect_failure "No closing $closing in $filename" scripts/diffcheck.sh
     printf '%s\n' "$closing" >>"$filename"
     scripts/buildtable.pl >table.mediawiki
     grep -Fxq "| [[$filename|9001]]" table.mediawiki

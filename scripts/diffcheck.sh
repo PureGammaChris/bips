@@ -3,7 +3,11 @@
 tmpdir=$(mktemp -d) || exit 1
 trap 'rm -rf "$tmpdir"' EXIT
 
-scripts/buildtable.pl >"$tmpdir/table.mediawiki" 2> /dev/null || exit 1
+# Show preamble errors on failure without printing routine notes on success.
+scripts/buildtable.pl >"$tmpdir/table.mediawiki" 2>"$tmpdir/build-errors" || {
+    cat "$tmpdir/build-errors" >&2
+    exit 1
+}
 
 # The README includes prose and known table differences. Only diff errors are fatal here.
 status=0
