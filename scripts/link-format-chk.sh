@@ -6,10 +6,24 @@
 #
 # Check mediawiki and markdown link formats
 
+set -eo pipefail
+tmpdir=$(mktemp -d)
+trap 'rm -rf "$tmpdir"' EXIT
+
+# Finish discovery before checking links so a failed traversal fails the check.
+for ext in mediawiki md; do
+    find . -type f -name "*.$ext" -print0 | sort -z >"$tmpdir/$ext"
+done
+
+matches() {
+    # grep returns 1 for a valid file with no matching lines.
+    grep -nE "$@" || [ "$?" -eq 1 ]
+}
+
 ECODE=0
 MEDIAWIKI_ECODE=0
-while IFS= read -r fname; do
-    GRES=$(grep -nE '\]\((https?://|((\.\.?/)+|/)?bip-)' "$fname")
+while IFS= read -r -d '' fname; do
+    GRES=$(matches '\]\((https?://|((\.\.?/)+|/)?bip-)' "$fname")
     if [ "$GRES" != "" ]; then
         if [ $MEDIAWIKI_ECODE -eq 0 ]; then
             >&2 echo "GitHub Mediawiki format writes links as [URL text], not as [text](URL):"
@@ -20,11 +34,11 @@ while IFS= read -r fname; do
             echo "- ${fname#./}:$line"
         done <<< "$GRES"
     fi
-done < <(find . -type f -name '*.mediawiki' | sort)
+done <"$tmpdir/mediawiki"
 
 MARKDOWN_ECODE=0
-while IFS= read -r fname; do
-    GRES=$(grep -nE '\[[[:space:]]*https?://[^][[:space:]]+[[:space:]]+[^][]*\]|\[\[https?://[^][]*\]\]|\[\[(\.\./|/)?bip-[^][]*\]\]' "$fname")
+while IFS= read -r -d '' fname; do
+    GRES=$(matches '\[[[:space:]]*https?://[^][[:space:]]+[[:space:]]+[^][]*\]|\[\[https?://[^][]*\]\]|\[\[(\.\./|/)?bip-[^][]*\]\]' "$fname")
     if [ "$GRES" != "" ]; then
         if [ $MARKDOWN_ECODE -eq 0 ]; then
             >&2 echo "GitHub Markdown format writes links as [text](URL), not as [URL text] or [[URL|text]]:"
@@ -35,12 +49,12 @@ while IFS= read -r fname; do
             echo "- ${fname#./}:$line"
         done <<< "$GRES"
     fi
-done < <(find . -type f -name '*.md' | sort)
+done <"$tmpdir/md"
 
 REDUNDANT_ECODE=0
-while IFS= read -r fname; do
+while IFS= read -r -d '' fname; do
     # Matches [url](url)
-    GRES=$(grep -nE '\[(https?://[^]]+)\]\(\1\)' "$fname")
+    GRES=$(matches '\[(https?://[^]]+)\]\(\1\)' "$fname")
     if [ "$GRES" != "" ]; then
         if [ $REDUNDANT_ECODE -eq 0 ]; then
             >&2 echo "Markdown links where the text matches the URL are redundant. Use <URL> instead:"
@@ -51,5 +65,5 @@ while IFS= read -r fname; do
             echo "- ${fname#./}:$line"
         done <<< "$GRES"
     fi
-done < <(find . -type f -name '*.md' | sort)
+done <"$tmpdir/md"
 exit $ECODE
