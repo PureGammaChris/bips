@@ -26,6 +26,17 @@ echo '[Example](https://example.org)' >draft.mediawiki
 expect_failure "a malformed MediaWiki link"
 grep -Fq 'Mediawiki format' stderr
 
+# Relative BIP links must use the syntax of the containing document.
+for target in ./bip-0003.md ../../bip-0003.md; do
+    echo "[BIP 3]($target)" >"$doc"
+    echo "[[$target|BIP 3]]" >draft.mediawiki
+    "$checker"
+    cp draft.mediawiki "$doc"
+    expect_failure "a MediaWiki link to $target in Markdown"
+    grep -Fq 'Markdown format' stderr
+done
+rm "$doc"
+
 # Simulate tool failures deterministically, including when running as root.
 echo 'Plain text' >draft.mediawiki
 mkdir bin

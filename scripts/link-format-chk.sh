@@ -38,7 +38,7 @@ done <"$tmpdir/mediawiki"
 
 MARKDOWN_ECODE=0
 while IFS= read -r -d '' fname; do
-    GRES=$(matches '\[[[:space:]]*https?://[^][[:space:]]+[[:space:]]+[^][]*\]|\[\[https?://[^][]*\]\]|\[\[(\.\./|/)?bip-[^][]*\]\]' "$fname")
+    GRES=$(matches '\[[[:space:]]*https?://[^][[:space:]]+[[:space:]]+[^][]*\]|\[\[https?://[^][]*\]\]|\[\[((\.\.?/)+|/)?bip-[^][]*\]\]' "$fname")
     if [ "$GRES" != "" ]; then
         if [ $MARKDOWN_ECODE -eq 0 ]; then
             >&2 echo "GitHub Markdown format writes links as [text](URL), not as [URL text] or [[URL|text]]:"
