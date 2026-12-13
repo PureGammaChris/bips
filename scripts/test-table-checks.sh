@@ -42,6 +42,19 @@ EOF
     printf '%s\n' "$closing" >>"$filename"
     scripts/buildtable.pl >table.mediawiki
     grep -Fxq "| [[$filename|9001]]" table.mediawiki
+
+    # BIP 3 limits titles to 50 characters, including multibyte text.
+    local title
+    title=$(printf 'é%.0s' {1..50})
+    cp "$filename" original
+    sed "s/Documentation example/$title/" original >"$filename"
+    scripts/buildtable.pl >title-table
+    grep -Fxq "| $title" title-table
+    sed "s/Documentation example/${title}x/" original >"$filename"
+    expect_failure "$filename has too-long Title (51 > 50 char max)" scripts/buildtable.pl
+    sed "s/Documentation example/$(printf '\377')/" original >"$filename"
+    expect_failure "Invalid UTF-8 in Title in $filename" scripts/buildtable.pl
+    mv original "$filename"
 }
 
 check_preamble bip-9001.mediawiki '<pre>' '</pre>'
