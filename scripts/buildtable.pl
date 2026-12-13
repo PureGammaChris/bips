@@ -139,9 +139,11 @@ while (++$bipnum <= $topbip) {
 	my %found;
 	my ($title, $owners, $status, $version, $type, $layer);
 	my ($field, $val, @field_order, $continuation);
-	while (<$F>) {
-		last if ($is_markdown && m[^```$]);
-		last if (!$is_markdown && m[^</pre>$]);
+	my $closing = $is_markdown ? '```' : '</pre>';
+	while (1) {
+		$_ = <$F>;
+		die "No closing $closing in $fn" unless defined $_;
+		last if m[^\Q$closing\E$];
 		if (m[^  ([\w-]+)\: (.*\S)$]) {
 			$field = $1;
 			$val = $2;
